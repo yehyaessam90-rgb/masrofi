@@ -1,0 +1,33 @@
+cmake_minimum_required(VERSION 3.22)
+project(masrofi_whisper)
+set(CMAKE_CXX_STANDARD 17)
+set(W ${CMAKE_SOURCE_DIR}/whisper.cpp)
+
+file(READ "${W}/CMakeLists.txt" MAIN_CMAKE_CONTENT)
+string(REGEX MATCH "project\\(\"whisper\\.cpp\" VERSION ([0-9]+\\.[0-9]+\\.[0-9]+)\\)" VM "${MAIN_CMAKE_CONTENT}")
+set(WHISPER_VERSION "${CMAKE_MATCH_1}")
+
+set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
+set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+
+file(GLOB EXTRA_SRC ${W}/src/aneforge/*.cpp)
+add_library(masrofiwhisper SHARED ${W}/src/whisper.cpp ${EXTRA_SRC} ${CMAKE_SOURCE_DIR}/whisper_jni.c)
+target_compile_definitions(masrofiwhisper PUBLIC GGML_USE_CPU)
+target_compile_definitions(masrofiwhisper PRIVATE WHISPER_VERSION="${WHISPER_VERSION}")
+target_compile_options(masrofiwhisper PRIVATE -O3 -fvisibility=hidden -ffunction-sections -fdata-sections)
+target_link_options(masrofiwhisper PRIVATE -Wl,--gc-sections -Wl,--exclude-libs,ALL)
+if (${ANDROID_ABI} STREQUAL "armeabi-v7a")
+  target_compile_options(masrofiwhisper PRIVATE -mfpu=neon-vfpv4)
+endif()
+
+include(FetchContent)
+FetchContent_Declare(ggml SOURCE_DIR ${W}/ggml)
+FetchContent_MakeAvailable(ggml)
+if (${ANDROID_ABI} STREQUAL "armeabi-v7a")
+  target_compile_options(ggml PRIVATE -mfpu=neon-vfpv4)
+endif()
+
+find_library(LOG_LIB log)
+target_link_libraries(masrofiwhisper ${LOG_LIB} android ggml)
+target_include_directories(masrofiwhisper PRIVATE ${W} ${W}/src ${W}/include ${W}/ggml/include ${W}/ggml/src ${W}/ggml/src/ggml-cpu)

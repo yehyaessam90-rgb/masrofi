@@ -172,7 +172,7 @@ dialog h3{margin:0 0 6px}
   <label class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px">العملة
    <input id="cur" style="width:110px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;text-align:center">
   </label>
-  <div class="card">
+  <div class="card" id="voiceCard">
    <p><b>الصوت من غير نت</b></p>
    <p>زرار المايك بيستخدم التعرف على الصوت بتاع جوجل كروم. عشان يشتغل أوفلاين: افتح تطبيق Google ← الإعدادات ← الصوت ← التعرف على الكلام بلا إنترنت، ونزّل اللغة العربية.</p>
    <p>طريقة أكيدة كمان: اضغط في خانة الكتابة واستخدم مايك الكيبورد (Gboard)، وهو بيشتغل أوفلاين بعد تنزيل اللغة العربية من إعدادات الكيبورد ← الكتابة بالصوت.</p>
@@ -232,6 +232,7 @@ const NUM={واحد:1,واحده:1,اتنين:2,اثنين:2,اتنان:2,تلا
  حداشر:11,احداشر:11,اتناشر:12,اطناشر:12,تلتاشر:13,اربعتاشر:14,اربعطاشر:14,خمستاشر:15,خمسطاشر:15,ستاشر:16,سطاشر:16,سبعتاشر:17,سبعطاشر:17,تمنتاشر:18,تمنطاشر:18,تسعتاشر:19,تسعطاشر:19,
  عشرين:20,تلاتين:30,ثلاثين:30,اربعين:40,خمسين:50,ستين:60,سبعين:70,تمانين:80,ثمانين:80,تسعين:90,
  ميه:100,مائه:100,مئه:100,ميت:100,ميتين:200,مئتين:200,ميتان:200,تلتميه:300,ثلاثمائه:300,تلاتميه:300,ربعميه:400,اربعميه:400,اربعمائه:400,خمسميه:500,خمسمائه:500,ستميه:600,ستمائه:600,سبعميه:700,سبعمائه:700,تمنميه:800,ثمانمائه:800,تسعميه:900,تسعمائه:900,
+ عشرون:20,ثلاثون:30,اربعون:40,خمسون:50,ستون:60,سبعون:70,ثمانون:80,تسعون:90,مائتان:200,مئتان:200,مائتين:200,الفان:2000,
  الف:1000,الفين:2000,الاف:'K',الوف:'K',مليون:1e6,نص:.5,نصف:.5,ربع:.25};
 const FILL=new Set(['جنيه','جنيهات','جنية','ج','ج.م','pound','بس','و','ب','بي','اشتريت','جبت','دفعت','صرفت','عملت','الـ','في','ف','على','علي','من','ال','حق','تمن','بتاع','بتاعه']);
 function numOf(t){
@@ -241,6 +242,7 @@ function numOf(t){
  const m=t.match(/^[وب]*(\d+(\.\d+)?)$/);if(m)return +m[1];
  return null}
 function parse(text){
+ text=String(text||'').replace(/(?<!\d)\.|\.(?!\d)|[!?؟؛:"'()«»…]+/g,' ');
  const toks=norm(text).replace(/(\d)([^\d.\s])/g,'$1 $2').replace(/([^\d.\s])(\d)/g,'$1 $2').split(/[\s،,]+/).filter(Boolean);
  // collect number spans; price = span introduced by "ب" else the last one
  const spans=[];let sp=null;
@@ -390,7 +392,15 @@ $('f').addEventListener('submit',e=>{e.preventDefault();save()});
 
 // voice
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,listening=false;
+const NATIVE=window.MasrofiNative;
+window.__nativeSpeech=(t,d)=>{const m=$('mic');
+ if(t==='start'){listening=true;m.classList.add('on');$('hint').textContent='بسمعك… قول مثلاً «بنزين بـ ٣٠٠». هيوقف لوحده لما تسكت.'}
+ else if(t==='proc'){listening=false;m.classList.remove('on');m.style.opacity=.5;$('hint').textContent='بكتب اللي قلته…'}
+ else{listening=false;m.classList.remove('on');m.style.opacity=1;
+  if(t==='text'){$('smart').value=d;applySmart(d,true)}else $('hint').textContent=d}};
+window.__nativeSaved=ok=>toast(ok?'اتحفظ الملف ✓':'متحفظش الملف');
 $('mic').onclick=()=>{
+ if(NATIVE){if($('mic').style.opacity==='0.5')return;if(listening)NATIVE.stopListening();else NATIVE.startListening();return}
  if(!SR){$('hint').textContent='المتصفح ده مش بيدعم الصوت. استخدم مايك الكيبورد في خانة الكتابة.';$('smart').focus();return}
  if(listening){rec&&rec.stop();return}
  rec=new SR();rec.lang='ar-EG';rec.interimResults=true;rec.maxAlternatives=1;
@@ -429,7 +439,7 @@ function show(t){for(const n of['Home','Rep','Set']){$('s'+n).hidden=n!==t;$('h'
  if(t==='Rep')renderRep();scrollTo(0,0)}
 
 // settings
-function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+function dl(name,text,type){if(window.MasrofiNative){window.MasrofiNative.saveFile(name,text,type);return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 $('bExport').onclick=()=>dl('masrofi-backup-'+today()+'.json',JSON.stringify({app:'masrofi',v:1,items,set}),'application/json');
 $('bCsv').onclick=()=>dl('masrofi-'+today()+'.csv','﻿التاريخ,المبلغ,الفئة,الشخص,الوصف\n'+sorted(items).map(x=>[x.date,x.amount,(CAT[x.cat]||CAT.other).n,'"'+P(x.p).n.replace(/"/g,'""')+'"','"'+String(x.note).replace(/"/g,'""')+'"'].join(',')).join('\n'),'text/csv');
 $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());const arr=Array.isArray(d)?d:d.items;if(!Array.isArray(arr))throw 0;
@@ -448,7 +458,8 @@ $('bInstall').onclick=async()=>{if(!deferred)return;deferred.prompt();await defe
 
 $('date').value=today();
 renderChips();renderAll();
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(window.MasrofiNative){$('installCard').hidden=true;$('voiceCard').innerHTML='<p><b>الصوت</b></p><p>المايك شغال من غير نت خالص. دوس عليه، قول المشترى والسعر، واسكت ثانية ونص وهو هيكتب لوحده.</p>'}
+else if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 window.__parse=parse;
 }

@@ -1,0 +1,9 @@
+android/.gradle/
+android/build/
+android/app/build/
+android/app/.cxx/
+android/app/src/main/cpp/whisper.cpp/
+android/app/src/main/assets/
+model-cache/
+android/app/release.jks
+keystore/
