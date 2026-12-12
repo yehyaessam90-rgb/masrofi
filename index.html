@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مصروفي</title>
+<meta name="claude:search" content="تطبيق بسيط لتسجيل المشتريات والمصروفات اليومية يعمل بدون إنترنت. تكتب أو تقول المشترى والسعر فيتعرف على المبلغ والفئة تلقائيًا، ويعرض تقارير شهرية حسب الفئة. واجهة عربية بلون أخضر غامق مع أزرار كبيرة.">
+<meta name="theme-color" content="#00463c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;
+--g:#00463c;--g2:#0b5a4e;--lime:#e6f5c8;--coral:#ff6f59;
+--bg:light-dark(#ffffff,#0b1714);--card:light-dark(#f3f7f4,#13241f);--ink:light-dark(#10201c,#e8f2ee);
+--mute:light-dark(#5d6f69,#9db3ab);--line:light-dark(#dfe8e3,#22372f);--chip:light-dark(#e9f1ec,#1a2f28)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+header{background:var(--g);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 18px) 18px 22px}
+.wrap{max-width:640px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+h1{font-size:22px;margin:0;font-weight:800}
+.month{color:var(--lime);font-size:15px}
+.big{font-size:clamp(38px,11vw,52px);font-weight:800;line-height:1.05;margin:14px 0 4px;font-variant-numeric:tabular-nums}
+.big small{font-size:18px;font-weight:600;color:var(--lime);margin-inline-start:6px}
+.sub{display:flex;gap:18px;flex-wrap:wrap;color:var(--lime);font-size:15px}
+.sub b{color:#fff}
+main{padding:16px 16px calc(96px + env(safe-area-inset-bottom,0px))}
+.add{background:var(--card);border-radius:18px;padding:14px;margin-top:-6px}
+.say{display:flex;gap:10px;align-items:center}
+.say input{flex:1;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:0 14px;font-size:17px}
+.mic{flex:none;width:56px;height:56px;border-radius:50%;border:0;background:var(--g);color:#fff;display:grid;place-items:center}
+.mic svg{width:26px;height:26px}
+.mic.on{background:var(--coral);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+@media(prefers-reduced-motion:reduce){.mic.on{animation:none}}
+.hint{color:var(--mute);font-size:14px;margin:8px 4px 0;min-height:21px}
+.row{display:flex;gap:10px;margin-top:12px}
+.amt{flex:1.2;display:flex;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:0 12px;height:56px}
+.amt input{border:0;background:none;width:100%;font-size:24px;font-weight:700;outline:none;font-variant-numeric:tabular-nums}
+.amt span{color:var(--mute)}
+input[type=date]{flex:1;height:56px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px}
+.note{width:100%;height:50px;margin-top:10px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:0 14px;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{border:0;border-radius:999px;background:var(--chip);padding:9px 14px;font-size:15px;min-height:44px}
+.chip[aria-pressed=true]{background:var(--g);color:#fff}
+.save{width:100%;height:56px;margin-top:14px;border:0;border-radius:14px;background:var(--coral);color:#fff;font-size:18px;font-weight:800}
+h2{font-size:18px;margin:26px 4px 8px}
+.day{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin:18px 4px 4px}
+.item{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 4px;min-height:56px}
+.dot{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+.item .t{flex:1}
+.item .t b{display:block;font-weight:600}
+.item .t span{color:var(--mute);font-size:14px}
+.item .p{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.empty{text-align:center;color:var(--mute);padding:30px 10px}
+nav{position:fixed;inset:auto 0 0 0;background:var(--bg);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{flex:1;border:0;background:none;height:62px;font-size:15px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav button svg{width:22px;height:22px}
+nav button[aria-current=true]{color:var(--g);font-weight:800}
+:root[data-theme=dark] nav button[aria-current=true]{color:var(--lime)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) nav button[aria-current=true]{color:var(--lime)}}
+section[hidden]{display:none}
+.mnav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mnav button{width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:22px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px}
+.kpi{background:var(--card);border-radius:14px;padding:12px}
+.kpi span{display:block;color:var(--mute);font-size:13px}
+.kpi b{font-size:20px;font-variant-numeric:tabular-nums}
+.bar{margin:12px 4px}
+.bar .l{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.bar .l span{color:var(--mute)}
+.track{height:12px;border-radius:6px;background:var(--chip);margin-top:6px;overflow:hidden}
+.fill{height:100%;border-radius:6px}
+.search{width:100%;height:50px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:16px;font-weight:600;margin-top:10px;text-decoration:none;color:inherit}
+.btn.danger{color:var(--coral)}
+.card{background:var(--card);border-radius:16px;padding:14px 16px;margin-top:10px;color:var(--ink)}
+.card p{margin:6px 0}
+dialog{border:0;border-radius:20px;padding:18px;width:min(520px,calc(100% - 24px));background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h3{margin:0 0 6px}
+.dbtns{display:flex;gap:10px;margin-top:14px}
+.dbtns button{flex:1;height:52px;border-radius:14px;border:0;font-weight:700;font-size:16px}
+.ok{background:var(--g);color:#fff}.no{background:var(--chip)}.del{background:none;color:var(--coral);border:1px solid var(--coral)!important}
+.toast{position:fixed;inset-inline:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));margin:0 auto;max-width:480px;background:#10201c;color:#fff;border-radius:14px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:9;transition:opacity .2s}
+.toast[hidden]{display:none}
+.toast button{background:none;border:0;color:var(--lime);font-weight:800;min-height:44px}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div id="hHome">
+   <div class="top"><h1>مصروفي</h1><span class="month" id="hMonth"></span></div>
+   <div class="big" id="hTotal">0</div>
+   <div class="sub"><span>النهارده: <b id="hToday">0</b></span><span>آخر ٧ أيام: <b id="hWeek">0</b></span></div>
+  </div>
+  <div id="hRep" hidden>
+   <div class="mnav"><button id="mPrev" aria-label="الشهر اللي فات">›</button><h1 id="rMonth"></h1><button id="mNext" aria-label="الشهر الجاي">‹</button></div>
+   <div class="big" id="rTotal" style="text-align:center">0</div>
+   <div class="sub" style="justify-content:center" id="rCmp"></div>
+  </div>
+  <div id="hSet" hidden><h1>الإعدادات</h1></div>
+ </div>
+</header>
+
+<main class="wrap">
+ <section id="sHome">
+  <form class="add" id="f" autocomplete="off">
+   <div class="say">
+    <input id="smart" placeholder="قول أو اكتب: عيش وفول بـ 35" aria-label="قول أو اكتب المشترى والسعر">
+    <button type="button" class="mic" id="mic" aria-label="سجّل بالصوت"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+   </div>
+   <div class="hint" id="hint">اضغط المايك واتكلم، أو اكتب واحنا هنفهم المبلغ والنوع.</div>
+   <div class="row">
+    <label class="amt"><input id="amount" inputmode="decimal" placeholder="0" aria-label="المبلغ"><span id="curA">ج.م</span></label>
+    <input type="date" id="date" aria-label="التاريخ">
+   </div>
+   <input class="note" id="note" placeholder="اشتريت إيه؟ (اختياري)" aria-label="الوصف">
+   <div class="chips" id="chips"></div>
+   <button class="save" id="saveBtn">سجّل</button>
+  </form>
+  <h2>آخر المشتريات</h2>
+  <div id="list"></div>
+ </section>
+
+ <section id="sRep" hidden>
+  <div class="kpis">
+   <div class="kpi"><span>عدد المشتريات</span><b id="kCount">0</b></div>
+   <div class="kpi"><span>متوسط اليوم</span><b id="kAvg">0</b></div>
+   <div class="kpi"><span>أكبر يوم</span><b id="kMax">0</b></div>
+  </div>
+  <h2>بتصرف فين؟</h2>
+  <div id="bars"></div>
+  <h2>أكبر ٥ مشتريات</h2>
+  <div id="top"></div>
+  <h2>دوّر في كل مشترياتك</h2>
+  <input class="search" id="q" type="search" placeholder="مثلاً: بنزين، دكتور، فراخ" aria-label="بحث">
+  <div id="qres"></div>
+ </section>
+
+ <section id="sSet" hidden>
+  <div class="card">
+   <p><b>بياناتك محفوظة على الموبايل ده بس</b> ومش بتتبعت لأي حد. اعمل نسخة احتياطية كل فترة عشان لو غيرت الموبايل أو مسحت المتصفح.</p>
+  </div>
+  <button class="btn" id="bExport">حفظ نسخة احتياطية (ملف)</button>
+  <label class="btn" for="imp">استرجاع من نسخة احتياطية</label>
+  <input type="file" id="imp" accept=".json,application/json" hidden>
+  <button class="btn" id="bCsv">تصدير لإكسل (CSV)</button>
+  <label class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px">العملة
+   <input id="cur" style="width:110px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;text-align:center">
+  </label>
+  <div class="card">
+   <p><b>الصوت من غير نت</b></p>
+   <p>زرار المايك بيستخدم التعرف على الصوت بتاع جوجل كروم. عشان يشتغل أوفلاين: افتح تطبيق Google ← الإعدادات ← الصوت ← التعرف على الكلام بلا إنترنت، ونزّل اللغة العربية.</p>
+   <p>طريقة أكيدة كمان: اضغط في خانة الكتابة واستخدم مايك الكيبورد (Gboard)، وهو بيشتغل أوفلاين بعد تنزيل اللغة العربية من إعدادات الكيبورد ← الكتابة بالصوت.</p>
+  </div>
+  <div class="card" id="installCard">
+   <p><b>تنزيله كتطبيق</b></p>
+   <p>من كروم: اضغط ⋮ فوق ← «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق». بعدها هيفتح زي أي تطبيق ومن غير نت.</p>
+   <button class="btn" id="bInstall" hidden>ثبّت التطبيق دلوقتي</button>
+  </div>
+  <button class="btn danger" id="bWipe">مسح كل البيانات</button>
+ </section>
+</main>
+
+<nav>
+ <button data-tab="Home" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>تسجيل</button>
+ <button data-tab="Rep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>التقارير</button>
+ <button data-tab="Set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>الإعدادات</button>
+</nav>
+
+<dialog id="dlg">
+ <form method="dialog" id="df">
+  <h3 id="dTitle">تعديل</h3>
+  <div id="dBody"></div>
+  <div class="dbtns" id="dBtns"></div>
+ </form>
+</dialog>
+
+<div class="toast" id="toast" hidden><span id="tMsg"></span><button id="tUndo" hidden>تراجع</button></div>
+
+<script>
+{
+const KEY='masrofi.v1', SKEY='masrofi.settings';
+const CATS=[
+ {id:'food',n:'أكل وشرب',c:'#e0803a'},
+ {id:'trans',n:'مواصلات',c:'#2b7bb9'},
+ {id:'home',n:'بيت وفواتير',c:'#7a5cc2'},
+ {id:'health',n:'صحة',c:'#d64560'},
+ {id:'clothes',n:'لبس',c:'#c2589e'},
+ {id:'phone',n:'موبايل ونت',c:'#1f9c8f'},
+ {id:'fun',n:'خروج وترفيه',c:'#c99a12'},
+ {id:'edu',n:'تعليم',c:'#4f6bd8'},
+ {id:'other',n:'حاجات تانية',c:'#6c7a75'}];
+const CAT=Object.fromEntries(CATS.map(c=>[c.id,c]));
+const KW={
+ food:'اكل عيش فول طعميه فلافل فراخ فرخه لحمه لحم كفته سمك جمبري خضار خضروات فاكهه طماطم بطاطس بصل رز ارز مكرونه سكر زيت شاي قهوه نسكافيه عصير مطعم غدا غداء عشا عشاء فطار فطور سوبر سوبرماركت ماركت بقاله لبن حليب جبنه بيض زبادي حلويات حلاوه شوكولاته بسكوت شيبسي كشري شاورما بيتزا برجر مياه ميه_معدنيه سندوتش سندويتش ساندوتش فطير كنافه بن مخبز فكهاني جزار تموين',
+ trans:'اوبر كريم تاكسي مترو اتوبيس باص ميكروباص مكروباص توكتوك تكتك بنزين سولار عربيه مواصلات قطر قطار جراج ركنه سواق كاوتش زيت_عربيه غسيل_عربيه تذكره',
+ home:'كهربا كهرباء غاز ايجار فاتوره فواتير صيانه سباك كهربائي نجار منظفات صابون مسحوق كلور شامبو معجون مناديل اداره عداد زباله بواب',
+ health:'دكتور دكتوره دوا دواء ادويه صيدليه علاج تحليل تحاليل مستشفي كشف اشعه سنان اسنان نظاره عيادة عياده',
+ clothes:'لبس قميص بنطلون جزمه كوتشي هدوم تيشيرت تيشرت فستان شنطه جاكت بلوزه شراب طرحه حلاق كوافير',
+ phone:'كارت كروت شحن رصيد نت انترنت باقه موبايل فودافون اورنج اتصالات راوتر خط',
+ fun:'سينما خروجه فسحه كافيه قهوجي نادي جيم لعب العاب بلايستيشن رحله مصيف هديه هدايا',
+ edu:'كتب كتاب كشكول دروس درس كورس مدرسه جامعه مصاريف_مدرسه ادوات قلم اقلام مذكره مذكرات'};
+const norm=s=>(s||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g,'.').replace(/٬/g,'').toLowerCase();
+const KWMAP={};for(const k in KW)for(const w of KW[k].split(' '))KWMAP[w.replace(/_.*/,'')]=KWMAP[w.replace(/_.*/,'')]||k;
+
+const NUM={واحد:1,واحده:1,اتنين:2,اثنين:2,اتنان:2,تلاته:3,ثلاثه:3,تلات:3,ثلاث:3,اربعه:4,اربع:4,خمسه:5,خمس:5,سته:6,ست:6,سبعه:7,سبع:7,تمانيه:8,ثمانيه:8,تمان:8,تمن:8,تسعه:9,تسع:9,عشره:10,عشر:10,
+ حداشر:11,احداشر:11,اتناشر:12,اطناشر:12,تلتاشر:13,اربعتاشر:14,اربعطاشر:14,خمستاشر:15,خمسطاشر:15,ستاشر:16,سطاشر:16,سبعتاشر:17,سبعطاشر:17,تمنتاشر:18,تمنطاشر:18,تسعتاشر:19,تسعطاشر:19,
+ عشرين:20,تلاتين:30,ثلاثين:30,اربعين:40,خمسين:50,ستين:60,سبعين:70,تمانين:80,ثمانين:80,تسعين:90,
+ ميه:100,مائه:100,مئه:100,ميت:100,ميتين:200,مئتين:200,ميتان:200,تلتميه:300,ثلاثمائه:300,تلاتميه:300,ربعميه:400,اربعميه:400,اربعمائه:400,خمسميه:500,خمسمائه:500,ستميه:600,ستمائه:600,سبعميه:700,سبعمائه:700,تمنميه:800,ثمانمائه:800,تسعميه:900,تسعمائه:900,
+ الف:1000,الفين:2000,الاف:'K',الوف:'K',مليون:1e6,نص:.5,نصف:.5,ربع:.25};
+const FILL=new Set(['جنيه','جنيهات','جنية','ج','ج.م','pound','بس','و','ب','بي','اشتريت','جبت','دفعت','صرفت','عملت','الـ','في','ف','على','علي','من','ال','حق','تمن','بتاع','بتاعه']);
+function numOf(t){
+ if(/^\d+(\.\d+)?$/.test(t))return +t;
+ if(t in NUM)return NUM[t];
+ for(const p of['و','ب','وب','بال'])if(t.startsWith(p)&&t.slice(p.length) in NUM)return NUM[t.slice(p.length)];
+ const m=t.match(/^[وب]*(\d+(\.\d+)?)$/);if(m)return +m[1];
+ return null}
+function parse(text){
+ const toks=norm(text).replace(/(\d)([^\d.\s])/g,'$1 $2').replace(/([^\d.\s])(\d)/g,'$1 $2').split(/[\s،,]+/).filter(Boolean);
+ // collect number spans; price = span introduced by "ب" else the last one
+ const spans=[];let sp=null;
+ const close=()=>{if(sp){spans.push(sp);sp=null}};
+ for(let i=0;i<toks.length;i++){
+  const t=toks[i],v=numOf(t);
+  if(v==null||(t==='تمن'&&!sp)){if(sp&&FILL.has(t)&&t!=='ب'&&t!=='بي'){continue}close();continue}
+  const bPre=/^و?ب/.test(t)&&!(t in NUM)||['ب','بي','بـ'].includes(toks[i-1]);
+  if(sp&&bPre)close();
+  if(!sp)sp={idx:[],vals:[],b:bPre};
+  sp.idx.push(i);sp.vals.push(v);
+ }
+ close();
+ const pick=spans.filter(x=>x.b).pop()||spans[spans.length-1];
+ let total=0,cur=0;const used=new Set(pick?pick.idx:[]);
+ for(const v of pick?pick.vals:[]){
+  if(v==='K'){total+=(cur||1)*1000;cur=0}
+  else if(v===1000||v===1e6){total+=(cur||1)*v;cur=0}
+  else if(v===2000){total+=2000}
+  else cur+=v;
+ }
+ const amount=Math.round((total+cur)*100)/100;
+ let cat=null;const words=[];
+ toks.forEach((t,i)=>{
+  if(used.has(i))return;
+  const b=t.replace(/^(و|ب|وب)?(ال)?/,'');
+  const k=KWMAP[t]||KWMAP[b]||KWMAP[t.replace(/^(و|ب)/,'')];
+  if(k&&!cat)cat=k;
+  if(!FILL.has(t))words.push(t);
+ });
+ const ow=(text||'').split(/[\s،,]+/).filter(Boolean);
+ const orig=ow.length===toks.length?ow.filter((w,i)=>!used.has(i)&&!FILL.has(toks[i])):ow.filter(w=>{const n=norm(w);return n&&numOf(n)==null&&!FILL.has(n)});
+ return{amount:amount||null,cat,note:orig.join(' ')}}
+
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+let items=load(KEY,[]);if(!Array.isArray(items))items=[];
+let set=Object.assign({cur:'ج.م'},load(SKEY,{}));
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(items))}catch{toast('مش قادر أحفظ! جرّب تعمل نسخة احتياطية')}};
+const persistSet=()=>{try{localStorage.setItem(SKEY,JSON.stringify(set))}catch{}};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const nf=new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2});
+const money=v=>nf.format(v);
+const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const DAYS=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
+const dayLabel=s=>{const t=today();const y=ymd(new Date(Date.now()-864e5));if(s===t)return'النهارده';if(s===y)return'امبارح';const d=pd(s);return DAYS[d.getDay()]+' '+nf.format(d.getDate())+' '+MONTHS[d.getMonth()]};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+let selCat='food';
+function renderChips(){$('chips').innerHTML=CATS.map(c=>`<button type="button" class="chip" data-c="${c.id}" aria-pressed="${c.id===selCat}">${c.n}</button>`).join('')}
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;selCat=b.dataset.c;renderChips()});
+
+function rowHTML(x){const c=CAT[x.cat]||CAT.other;return`<button class="item" data-id="${esc(x.id)}"><span class="dot" style="background:${c.c}">${esc(c.n[0])}</span><span class="t"><b>${esc(x.note||c.n)}</b><span>${esc(x.note?c.n:'')}</span></span><span class="p">${money(x.amount)}</span></button>`}
+const sorted=()=>items.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts);
+function renderList(){
+ const s=sorted().slice(0,60);
+ if(!s.length){$('list').innerHTML='<div class="empty">لسه مسجلتش حاجة. جرّب تقول «عيش وفول بـ ٣٥».</div>';return}
+ let h='',last='';
+ const dayTot={};for(const x of items)dayTot[x.date]=(dayTot[x.date]||0)+x.amount;
+ for(const x of s){if(x.date!==last){last=x.date;h+=`<div class="day"><span>${dayLabel(x.date)}</span><span>${money(dayTot[x.date])}</span></div>`}h+=rowHTML(x)}
+ $('list').innerHTML=h}
+function renderHead(){
+ const n=new Date(),m=ymd(n).slice(0,7),t=today(),w=ymd(new Date(n.getFullYear(),n.getMonth(),n.getDate()-6));
+ let mt=0,tt=0,wt=0;for(const x of items){if(x.date.startsWith(m))mt+=x.amount;if(x.date===t)tt+=x.amount;if(x.date>=w&&x.date<=t)wt+=x.amount}
+ $('hMonth').textContent='شهر '+MONTHS[n.getMonth()];
+ $('hTotal').innerHTML=money(mt)+`<small>${esc(set.cur)}</small>`;
+ $('hToday').textContent=money(tt);$('hWeek').textContent=money(wt)}
+
+let rm=new Date();rm=new Date(rm.getFullYear(),rm.getMonth(),1);
+function renderRep(){
+ const key=ymd(rm).slice(0,7),pm=new Date(rm.getFullYear(),rm.getMonth()-1,1),pkey=ymd(pm).slice(0,7);
+ const mi=items.filter(x=>x.date.startsWith(key));
+ const tot=mi.reduce((a,x)=>a+x.amount,0),ptot=items.filter(x=>x.date.startsWith(pkey)).reduce((a,x)=>a+x.amount,0);
+ $('rMonth').textContent=MONTHS[rm.getMonth()]+' '+nf.format(rm.getFullYear()).replace(/٬/g,'');
+ $('rTotal').innerHTML=money(tot)+`<small>${esc(set.cur)}</small>`;
+ const isCur=key===today().slice(0,7);
+ $('mNext').disabled=isCur;$('mNext').style.opacity=isCur?.3:1;
+ if(ptot){const d=(tot-ptot)/ptot*100;$('rCmp').innerHTML=`${d>=0?'أكتر':'أقل'} من ${MONTHS[pm.getMonth()]} بـ <b>&nbsp;${nf.format(Math.abs(Math.round(d)))}٪</b>`}else $('rCmp').textContent='';
+ const days=isCur?new Date().getDate():new Date(rm.getFullYear(),rm.getMonth()+1,0).getDate();
+ const byDay={};for(const x of mi)byDay[x.date]=(byDay[x.date]||0)+x.amount;
+ $('kCount').textContent=nf.format(mi.length);$('kAvg').textContent=money(Math.round(tot/days));$('kMax').textContent=money(Math.max(0,...Object.values(byDay)));
+ const bc={};for(const x of mi)bc[x.cat]=(bc[x.cat]||0)+x.amount;
+ const rows=Object.entries(bc).sort((a,b)=>b[1]-a[1]);const mx=rows[0]?.[1]||1;
+ $('bars').innerHTML=rows.length?rows.map(([k,v])=>{const c=CAT[k]||CAT.other;return`<div class="bar"><div class="l"><b>${c.n}</b><span>${money(v)} · ${nf.format(Math.round(v/tot*100))}٪</span></div><div class="track"><div class="fill" style="width:${v/mx*100}%;background:${c.c}"></div></div></div>`}).join(''):'<div class="empty">مفيش مشتريات في الشهر ده.</div>';
+ $('top').innerHTML=mi.slice().sort((a,b)=>b.amount-a.amount).slice(0,5).map(rowHTML).join('')||'';
+ renderSearch()}
+function renderSearch(){const q=norm($('q').value.trim());if(!q){$('qres').innerHTML='';return}
+ const r=sorted().filter(x=>norm(x.note+' '+(CAT[x.cat]||CAT.other).n).includes(q));const t=r.reduce((a,x)=>a+x.amount,0);
+ $('qres').innerHTML=`<div class="day"><span>${nf.format(r.length)} نتيجة</span><span>الإجمالي ${money(t)}</span></div>`+r.slice(0,100).map(x=>rowHTML(x).replace('<span class="t"><b>',`<span class="t"><b>`).replace(/<span>([^<]*)<\/span><\/span><span class="p">/,`<span>${dayLabel(x.date)}</span></span><span class="p">`)).join('')}
+$('q').addEventListener('input',renderSearch);
+$('mPrev').onclick=()=>{rm=new Date(rm.getFullYear(),rm.getMonth()-1,1);renderRep()};
+$('mNext').onclick=()=>{rm=new Date(rm.getFullYear(),rm.getMonth()+1,1);renderRep()};
+
+function renderAll(){renderHead();renderList();if(!$('sRep').hidden)renderRep();$('curA').textContent=set.cur}
+
+// smart input
+function applySmart(text,fromVoice){
+ const p=parse(text);
+ if(p.amount)$('amount').value=p.amount;
+ if(p.cat){selCat=p.cat;renderChips()}
+ $('note').value=p.note;
+ const c=CAT[selCat].n;
+ $('hint').textContent=p.amount?`فهمت: ${p.note||'—'} · ${money(p.amount)} ${set.cur} · ${c}${fromVoice?' — اضغط سجّل':''}`:(text?'مش لاقي المبلغ، اكتبه في الخانة تحت.':'اضغط المايك واتكلم، أو اكتب واحنا هنفهم المبلغ والنوع.')}
+$('smart').addEventListener('input',e=>applySmart(e.target.value));
+$('smart').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if($('amount').value)save()}});
+
+function save(){
+ const a=parseFloat(norm($('amount').value).replace(/[^\d.]/g,''));
+ if(!a||a<=0){$('hint').textContent='اكتب المبلغ الأول.';$('amount').focus();return}
+ items.push({id:uid(),amount:a,cat:selCat,note:$('note').value.trim(),date:$('date').value||today(),ts:Date.now()});
+ persist();
+ $('smart').value='';$('amount').value='';$('note').value='';$('date').value=today();
+ $('hint').textContent='اتسجّل ✓';
+ renderAll();
+ if(navigator.vibrate)navigator.vibrate(30)}
+$('f').addEventListener('submit',e=>{e.preventDefault();save()});
+
+// voice
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,listening=false;
+$('mic').onclick=()=>{
+ if(!SR){$('hint').textContent='المتصفح ده مش بيدعم الصوت. استخدم مايك الكيبورد في خانة الكتابة.';$('smart').focus();return}
+ if(listening){rec&&rec.stop();return}
+ rec=new SR();rec.lang='ar-EG';rec.interimResults=true;rec.maxAlternatives=1;
+ try{rec.processLocally=true}catch{}
+ rec.onstart=()=>{listening=true;$('mic').classList.add('on');$('hint').textContent='بسمعك… قول مثلاً «بنزين بـ ٣٠٠»'};
+ rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;$('smart').value=t;applySmart(t,e.results[e.results.length-1].isFinal)};
+ rec.onerror=e=>{$('hint').textContent=e.error==='network'?'الصوت محتاج نت أو تنزيل العربي أوفلاين (شوف الإعدادات). أو استخدم مايك الكيبورد.':e.error==='not-allowed'?'لازم تسمح للمايك من إعدادات المتصفح.':e.error==='no-speech'?'مسمعتش حاجة، جرّب تاني.':'حصلت مشكلة في الصوت، جرّب تاني أو استخدم مايك الكيبورد.'};
+ rec.onend=()=>{listening=false;$('mic').classList.remove('on')};
+ try{rec.start()}catch{$('hint').textContent='مش قادر أشغل المايك.'}};
+
+// edit dialog
+const dlg=$('dlg');let dRes=null;
+function dialogOpen(title,body,btns){$('dTitle').textContent=title;$('dBody').innerHTML=body;$('dBtns').innerHTML=btns.map(b=>`<button value="${b[0]}" class="${b[2]}">${b[1]}</button>`).join('');
+ return new Promise(r=>{dRes=r;if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','')})}
+dlg.addEventListener('close',()=>{dRes&&dRes(dlg.returnValue);dRes=null});
+$('list').addEventListener('click',onItem);$('top').addEventListener('click',onItem);$('qres').addEventListener('click',onItem);
+async function onItem(e){
+ const b=e.target.closest('.item');if(!b)return;const x=items.find(i=>i.id===b.dataset.id);if(!x)return;
+ dlg.returnValue='';
+ const r=await dialogOpen('تعديل',`
+  <div class="row"><label class="amt"><input id="eA" inputmode="decimal" value="${x.amount}" aria-label="المبلغ"><span>${esc(set.cur)}</span></label><input type="date" id="eD" value="${esc(x.date)}" aria-label="التاريخ"></div>
+  <input class="note" id="eN" value="${esc(x.note)}" placeholder="الوصف" aria-label="الوصف">
+  <div class="chips" id="eC">${CATS.map(c=>`<button type="button" class="chip" data-c="${c.id}" aria-pressed="${c.id===x.cat}">${c.n}</button>`).join('')}</div>`,
+  [['save','حفظ','ok'],['del','مسح','del'],['','إلغاء','no']]);
+ if(r==='save'){x.amount=parseFloat(norm($('eA').value))||x.amount;x.date=$('eD').value||x.date;x.note=$('eN').value.trim();x.cat=$('eC').querySelector('[aria-pressed=true]')?.dataset.c||x.cat;persist();renderAll()}
+ if(r==='del'){const i=items.indexOf(x);items.splice(i,1);persist();renderAll();toast('اتمسح',()=>{items.splice(i,0,x);persist();renderAll()})}}
+$('dBody').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;for(const c of $('eC').children)c.setAttribute('aria-pressed',c===b)});
+
+let tt;function toast(m,undo){$('tMsg').textContent=m;$('tUndo').hidden=!undo;$('tUndo').onclick=()=>{undo&&undo();$('toast').hidden=true};$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,5000)}
+
+// tabs
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.tab)});
+function show(t){for(const n of['Home','Rep','Set']){$('s'+n).hidden=n!==t;$('h'+n).hidden=n!==t}
+ for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',b.dataset.tab===t);
+ if(t==='Rep')renderRep();scrollTo(0,0)}
+
+// settings
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+$('bExport').onclick=()=>dl('masrofi-backup-'+today()+'.json',JSON.stringify({app:'masrofi',v:1,items,set}),'application/json');
+$('bCsv').onclick=()=>dl('masrofi-'+today()+'.csv','﻿التاريخ,المبلغ,الفئة,الوصف\n'+sorted().map(x=>[x.date,x.amount,(CAT[x.cat]||CAT.other).n,'"'+String(x.note).replace(/"/g,'""')+'"'].join(',')).join('\n'),'text/csv');
+$('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());const arr=Array.isArray(d)?d:d.items;if(!Array.isArray(arr))throw 0;
+ const ids=new Set(items.map(x=>x.id));let n=0;for(const x of arr)if(x&&x.id&&typeof x.amount==='number'&&x.date&&!ids.has(x.id)){items.push({id:String(x.id),amount:x.amount,cat:CAT[x.cat]?x.cat:'other',note:String(x.note||''),date:String(x.date).slice(0,10),ts:+x.ts||0});n++}
+ persist();renderAll();toast(`اترجّع ${nf.format(n)} مشترى`)}catch{toast('الملف ده مش نسخة احتياطية صحيحة')}e.target.value=''};
+$('cur').value=set.cur;$('cur').oninput=e=>{set.cur=e.target.value.trim()||'ج.م';persistSet();renderAll()};
+$('bWipe').onclick=async()=>{dlg.returnValue='';const r=await dialogOpen('مسح كل البيانات؟','<p>هيتمسح كل اللي سجلته ومش هينفع ترجّعه إلا من نسخة احتياطية.</p>',[['y','امسح','del'],['','لا','no']]);if(r==='y'){items=[];persist();renderAll();toast('اتمسح كل حاجة')}};
+let deferred=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('bInstall').hidden=false});
+$('bInstall').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('bInstall').hidden=true};
+
+$('date').value=today();
+renderChips();renderAll();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+window.__parse=parse;
+}
+</script>
+</body>
+</html>
