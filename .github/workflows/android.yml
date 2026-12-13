@@ -64,7 +64,10 @@ jobs:
             echo "$KS_B64" | base64 -d > android/app/release.jks
             echo "::add-mask::$KS_PASS"
             echo "KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+            echo "Signing with the key saved in repository secrets"
+            keytool -list -v -keystore android/app/release.jks -storepass "$KS_PASS" | grep -i "SHA256:" | head -1
           else
+            echo "Signing with the temporary cached key"
             if [ ! -s keystore/release.jks ]; then
               mkdir -p keystore
               head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' > keystore/pass
